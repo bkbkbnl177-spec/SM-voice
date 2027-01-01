@@ -1,20 +1,49 @@
-name: Build APK
-on: [push, workflow_dispatch]
+name: Build LWS Voice Studio APK
+
+on:
+push:
+branches:
+- main
+workflow_dispatch:
+
 jobs:
-  apk:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Unzip project
-        run: |
-          if [ ! -d app ]; then unzip -o "$(ls *.zip | head -n1)"; fi
-          sed -i '/aapt2FromMavenOverride/d' gradle.properties
-      - uses: actions/setup-java@v4
-        with: {distribution: temurin, java-version: '17'}
-      - uses: actions/setup-python@v5
-        with: {python-version: '3.11'}
-      - uses: gradle/actions/setup-gradle@v4
-        with: {gradle-version: '8.9'}
-      - run: gradle assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
-        with: {name: SM-Voice-APK, path: app/build/outputs/apk/debug/app-debug.apk}
+apk:
+name: Build Android APK
+runs-on: ubuntu-latest
+
+steps:
+  - name: Checkout Project
+    uses: actions/checkout@v4
+
+  - name: Setup Java
+    uses: actions/setup-java@v4
+    with:
+      distribution: temurin
+      java-version: '17'
+
+  - name: Setup Python
+    uses: actions/setup-python@v5
+    with:
+      python-version: '3.11'
+
+  - name: Setup Gradle
+    uses: gradle/actions/setup-gradle@v4
+    with:
+      gradle-version: '8.9'
+
+  - name: Fix Gradle Properties
+    run: |
+      if [ -f gradle.properties ]; then
+        sed -i '/aapt2FromMavenOverride/d' gradle.properties
+      fi
+
+  - name: Build Debug APK
+    run: gradle assembleDebug --no-daemon
+
+  - name: Upload APK
+    uses: actions/upload-artifact@v4
+    with:
+      name: LWS-Voice-Studio-APK
+      path: app/build/outputs/apk/debug/app-debug.apk
+      if-no-files-found: error
+      retention-days: 7
